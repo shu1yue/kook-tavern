@@ -300,8 +300,9 @@ async fn private_me_quick_buttons_and_ssrf_protected_st_import() {
     let me1 = engine.handle_message(msg("ch_m", "u1", "圣骑", "/me")).await.unwrap();
     match me1 {
         EngineResponse::PrivateNotice { title, body, actions, .. } => {
-            assert_eq!(actions.len(), 2);
+            assert_eq!(actions.len(), 3);
             assert_eq!(actions[0].value, "tavern:skill:ch_m:1");
+            assert!(actions.iter().any(|b| b.value == "tavern:check_menu:ch_m"));
             let card = render_private_card_json(&title, &body, &actions);
             assert_valid_kook_card(&card);
             assert!(card.contains("tavern:skill:ch_m:1"));

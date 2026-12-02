@@ -64,6 +64,9 @@ pub fn cmd_check(engine: &GameEngine, msg: &IncomingMessage, arg: &str) -> Resul
     };
 
     let Some(parsed) = parse_check_args(arg) else {
+        if !msg.is_direct {
+            return crate::commands::button_roles::cmd_check_menu(engine, msg);
+        }
         return Ok(EngineResponse::Notice {
             title: format!("🎲 {} 的属性检定指南（{}）", player.character_name, room.check_system.short_badge()),
             body: format!(
@@ -310,6 +313,9 @@ pub fn cmd_me(engine: &GameEngine, msg: &IncomingMessage) -> Result<EngineRespon
             if !p.dnd.abilities.is_empty() {
                 actions.push(PrivateButton { label: "🔋 招牌技+1充能".into(), value: format!("tavern:lv:{}:charge", msg.channel_id), theme: CardTheme::Warning });
             }
+        }
+        if actions.len() < 8 {
+            actions.push(PrivateButton { label: "🎯 自选五维检定".into(), value: format!("tavern:check_menu:{}", msg.channel_id), theme: CardTheme::Primary });
         }
     }
 

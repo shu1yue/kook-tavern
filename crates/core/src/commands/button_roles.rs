@@ -1,8 +1,10 @@
 use anyhow::Result;
-use tavern_domain::{CardTheme, EngineResponse, IncomingMessage, RoomEvent};
+use tavern_domain::{
+    CardTheme, CheckSystem, EngineResponse, IncomingMessage, PrivateButton, RoomEvent, StatKind,
+};
 
 use crate::commands::check::ended_room_notice;
-use crate::commands::party_helpers::build_drop_in_briefing;
+use crate::commands::party_helpers::{build_drop_in_briefing, ensure_player};
 use crate::engine::GameEngine;
 
 pub fn cmd_role_menu(engine: &GameEngine, channel_id: &str) -> Result<EngineResponse> {
@@ -199,7 +201,7 @@ pub fn handle_pick_role(
     Ok(EngineResponse::Notice {
         title: format!("⚔️ 一键选卡入团成功：{}（{}）", player.character_name, preset.name),
         body: format!(
-            "🏷️ 特质：**{}**\n📊 五维属性：{}\n❤️ HP {}/{} ｜ 🧠 SAN {}/{}{extra}\n🎒 初始行囊（含职业专属装备）：{}\n\n直接点剧情卡上的 ①②③ 按钮，或直接发消息即可开始行动喵！",
+            "🏷️ 特质：**{}**\n📊 五维属性：{}\n❤️ HP {}/{} ｜ 🧠 SAN {}/{}{extra}\n🎒 初始行囊（含职业专属装备）：{}\n\n参考剧情卡里的切入焦点直接打人话即可行动，随时可点「🎯 自选五维检定」自由掷骰喵！",
             preset.traits.join(" / "),
             player.stats.format_inline(),
             player.hp,
@@ -210,5 +212,86 @@ pub fn handle_pick_role(
         ),
         theme: CardTheme::Success,
         show_actions: true,
+    })
+}
+
+/// Interactive per-user 5-stat check picker (`tavern:check_menu:{ch}` or bare `/check`).
+/// Displays the caller's actual stat modifiers on clickable buttons so players are NEVER locked
+/// to the DM's single `suggested_check`.
+pub fn cmd_check_menu(engine: &GameEngine, msg: &IncomingMessage) -> Result<EngineResponse> {
+    let Some(room) = engine.store.get_room(&msg.channel_id)? else {
+        return Ok(EngineResponse::PrivateNotice {
+            user_id: msg.user_id.clone(),
+            title: "ℹ️ 当前频道尚未开团".into(),
+            body: "先开启一桌剧本，再进行属性检定喵！".into(),
+            actions: Vec::new(),
+        });
+    };
+    if !room.active || room.ended_id.is_some() {
+        return Ok(EngineResponse::PrivateNotice {
+            user_id: msg.user_id.clone(),
+            title: "ℹ️ 当前房间已结束或归档".into(),
+            body: "本局已收束，无法再绑定新检定喵。".into(),
+            actions: Vec::new(),
+        });
+    }
+    let Some(scenario) = engine.scenarios.get(&room.scenario_id) else {
+        return Ok(EngineResponse::PrivateNotice {
+            user_id: msg.user_id.clone(),
+            title: "❌ 剧本配置缺失".into(),
+            body: format!("找不到剧本 `{}`。", room.scenario_id),
+            actions: Vec::new(),
+        });
+    };
+    let Some(player) = ensure_player(engine, msg, &scenario)? else {
+        return Ok(EngineResponse::PrivateNotice {
+            user_id: msg.user_id.clone(),
+            title: "ℹ️ 当前房间不可操作".into(),
+            body: "房间已结束或被重置，请重新开团。".into(),
+            actions: Vec::new(),
+        });
+    };
+
+    let ch = &msg.channel_id;
+    let mut actions: Vec<PrivateButton> = StatKind::ALL
+        .iter()
+        .map(|stat| {
+            let m = player.stats.get(*stat);
+            let m_str = if m >= 0 { format!("+{m}") } else { format!("{m}") };
+            PrivateButton {
+                label: format!("{} {} ({m_str})", stat.icon(), stat.short_name()),
+                value: format!("tavern:check:{ch}:{}", stat.key()),
+                theme: CardTheme::Primary,
+            }
+        })
+        .collect();
+    let (raw_expr, raw_label) = match room.check_system {
+        CheckSystem::TwoD6 => ("2d6", "🎲 纯掷 2d6"),
+        CheckSystem::D20 => ("1d20", "🎲 纯掷 d20"),
+        CheckSystem::D100 => ("1d100", "🎲 纯掷 d100"),
+    };
+    actions.push(PrivateButton {
+        label: raw_label.into(),
+        value: format!("tavern:roll:{ch}:{raw_expr}"),
+        theme: CardTheme::Secondary,
+    });
+    let inspire_tip = if player.dnd.inspiration {
+        "\n🌟 你当前持有 **激励点**！发 `/check <属性> inspire` 可消耗激励获得优势。"
+    } else {
+        ""
+    };
+    Ok(EngineResponse::PrivateNotice {
+        user_id: msg.user_id.clone(),
+        title: format!(
+            "🎯 自选五维检定 · {}（{}）",
+            player.character_name,
+            room.check_system.short_badge()
+        ),
+        body: format!(
+            "**你的五维**：{}\n**当前体系**：{}{inspire_tip}\n\n想检定哪项属性直接点下面按钮，自动带入你的真实加值并绑定本轮行动（想加优劣势/DC 可手打 `/check 敏捷 adv` 或 `/check 侦查 dc14`）喵！",
+            player.stats.format_inline(),
+            room.check_system.prompt_guide()
+        ),
+        actions,
     })
 }

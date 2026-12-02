@@ -237,8 +237,8 @@ rules:
   lethality: "balanced"
   clue_generosity: "balanced"
   bulletin_name: "《晨钟驿报 · 剑湾暗流》"
-  bulletin_interval: 4
-  dm_weight_note: "本战役为经典 D&D 五幕中篇，留足探索、营火互动、派系谈判与战术配合空间；过幕升级后适当提高中后期敌人与机关 DC（从 DC11 逐步升至 DC16~18）。"
+  bulletin_interval: 8
+  dm_weight_note: "本战役为经典 D&D 五幕长篇，留足城镇酒馆互动、营火休整、支线秘道、派系谈判与背包装备联动空间；对话与城镇调查不涨威胁钟，过幕升级后适当提高中后期敌人与机关 DC（从 DC11 逐步升至 DC16~18）。"
   factions:
     - name: "灰烬议会"
       goal: "在三日后日蚀降临时强行抽干晨日核心，锻造足以操控剑湾的『蚀日冠冕』"
@@ -254,25 +254,25 @@ rules:
       escalation: "圣殿骑士团前锋正在向晨钟村集结，可能接管整座山谷"
   must_hit_beats:
     - act: 1
-      by_turn: 4
+      by_turn: 8
       flag: "获取古道地图或向导"
-      prompt_hint: "确保小队拿到通往焦岩古道的关键情报（可来自老铁匠、红鸦斥候或战骡鞍袋暗格），准备启程出村。"
+      prompt_hint: "确保小队通过老铁匠、红鸦斥候或战骡鞍袋暗格拿到通往焦岩古道的关键情报，准备启程出村。"
     - act: 2
-      by_turn: 9
+      by_turn: 16
       flag: "突破焦岩哨卡"
-      prompt_hint: "在焦岩古道触发灰烬议会暗哨或被驱赶的地精骑兵遭遇战/智取谈判，并给予小队在断崖烽火台扎营短休的机会。"
+      prompt_hint: "在焦岩古道触发灰烬议会暗哨或地精骑兵遭遇战/智取谈判，并给予小队在断崖烽火台扎营短休的机会。"
     - act: 3
-      by_turn: 15
+      by_turn: 25
       flag: "打开铸炉内门"
-      prompt_hint: "引导小队在废堡外庭或走私暗道正面接触猩红鸦爪头目或教会斥候，打开通往符文熔炉深厅的通道。"
+      prompt_hint: "引导小队在废堡外庭或走私暗道正面接触猩红鸦爪头目或教会斥候，攻克外庭障碍进入符文熔炉深厅。"
     - act: 4
-      by_turn: 22
+      by_turn: 34
       flag: "营救大匠师巴林"
       prompt_hint: "在熔炉深厅或囚室揭示大匠师巴林的处境与三道镇压闸机关真相，为终幕大战铺好战术筹码。"
     - act: 5
-      by_turn: 28
+      by_turn: 42
       flag: "完成日蚀圣坛最终抉择"
-      prompt_hint: "日蚀逼近，执政官维克多在圣坛启动终极仪轨，小队必须在终局中做出不可逆的英雄或利益抉择。"
+      prompt_hint: "日蚀逼近，执政官维克多在圣坛启动终极仪轨，小队在充分博弈后做出不可逆的英雄或利益抉择。"
 
 worldbook:
   - id: wb_valley_lore
@@ -391,14 +391,14 @@ worldbook:
 
 clocks:
   - id: eclipse_countdown
-    name: "日蚀降临倒计时"
+    name: "日蚀降临与议会戒备"
     kind: threat
-    segments: 8
-    auto_tick_every: 3
-    on_full: "暗紫日蚀吞没山谷，执政官维克多在日蚀圣坛启动最终抽能仪轨，熔火魔像苏醒阻路，小队必须立即闯入圣坛决战或阻止蚀日冠冕铸成！"
+    segments: 12
+    auto_tick_every: 0
+    on_full: "暗紫日蚀笼罩山谷，执政官维克多在日蚀圣坛点亮第一重抽能法阵，熔火魔像与黑袍巡逻队全面戒严阻路——局势进入史诗高压决战阶段，留足小队战术破局空间！"
   - id: valves_secured
-    name: "镇压闸与核心破局"
+    name: "镇压闸与核心破局进度"
     kind: progress
     segments: 6
     auto_tick_every: 0
-    on_full: "大匠师巴林获救、镇压闸被扭转且晨日核心停机口令齐备，执政官的护盾彻底碎裂，立刻进入终局正面决战与结局抉择！"
+    on_full: "大匠师巴林获救、镇压闸被扭转且晨日核心停机口令齐备，执政官的护盾彻底碎裂，小队已掌握决胜终局的全部筹码！"

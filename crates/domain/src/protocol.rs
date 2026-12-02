@@ -2,20 +2,22 @@ use serde::{Deserialize, Serialize};
 
 use crate::dnd::CheckSystem;
 use crate::models::{PendingAction, Player, PresetRole, RoomState};
+use crate::serde_helpers::{null_as_default, null_as_vec_skip_nulls};
 use crate::stats::SuggestedCheck;
 use crate::workshop::{PrivateButton, WorldbookPack, WorldbookPackSummary, WorkshopDraft};
 use crate::world::WorldBulletin;
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct StatePatch {
+    #[serde(default, deserialize_with = "null_as_default")]
     pub player_name: String,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "null_as_default")]
     pub hp_delta: i32,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "null_as_default")]
     pub san_delta: i32,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "null_as_vec_skip_nulls")]
     pub add_items: Vec<String>,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "null_as_vec_skip_nulls")]
     pub remove_items: Vec<String>,
     #[serde(default)]
     pub status_note: Option<String>,
@@ -23,14 +25,17 @@ pub struct StatePatch {
     pub location: Option<String>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct PrivateWhisper {
+    #[serde(default, deserialize_with = "null_as_default")]
     pub player_name: String,
+    #[serde(default, deserialize_with = "null_as_default")]
     pub secret: String,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct NpcUpdate {
+    #[serde(default, deserialize_with = "null_as_default")]
     pub name: String,
     #[serde(default)]
     pub attitude: Option<String>,
@@ -40,63 +45,65 @@ pub struct NpcUpdate {
     pub location: Option<String>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
 pub struct WorldBulletinDraft {
-    #[serde(default)]
+    #[serde(default, deserialize_with = "null_as_default")]
     pub headline: String,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "null_as_default")]
     pub body: String,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "null_as_default")]
     pub faction: String,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
 pub struct ClockUpdate {
+    #[serde(default, deserialize_with = "null_as_default")]
     pub id: String,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "null_as_default")]
     pub delta: i8,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "null_as_default")]
     pub reason: String,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct DmStructuredReply {
-    #[serde(default)]
+    #[serde(default, deserialize_with = "null_as_default")]
     pub scene_title: String,
-    /// Plan-first plain-Chinese summary (15-35 chars) committed BEFORE `narrative`
-    /// so the LLM decides concrete plot progression before writing prose.
-    #[serde(default)]
+    #[serde(default, deserialize_with = "null_as_default")]
     pub turn_outcome: String,
+    #[serde(default, deserialize_with = "null_as_default")]
     pub narrative: String,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "null_as_vec_skip_nulls")]
     pub private_whispers: Vec<PrivateWhisper>,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "null_as_vec_skip_nulls")]
     pub state_patches: Vec<StatePatch>,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "null_as_vec_skip_nulls")]
     pub new_clues: Vec<String>,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "null_as_vec_skip_nulls")]
     pub npc_updates: Vec<NpcUpdate>,
     #[serde(default)]
     pub world_time: Option<String>,
     #[serde(default)]
     pub location: Option<String>,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "null_as_vec_skip_nulls")]
     pub suggested_actions: Vec<String>,
     #[serde(default)]
     pub suggested_check: Option<SuggestedCheck>,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "null_as_vec_skip_nulls")]
     pub add_flags: Vec<String>,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "null_as_default")]
     pub advance_act: bool,
+    #[serde(default, deserialize_with = "null_as_default")]
+    pub is_dialogue_beat: bool,
     #[serde(default)]
     pub trigger_ending_id: Option<String>,
     #[serde(default)]
     pub world_bulletin: Option<WorldBulletinDraft>,
     #[serde(default)]
     pub reincarnation_echo: Option<String>,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "null_as_vec_skip_nulls")]
     pub grant_inspiration: Vec<String>,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "null_as_vec_skip_nulls")]
     pub clock_updates: Vec<ClockUpdate>,
 }
 

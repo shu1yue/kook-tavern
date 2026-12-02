@@ -119,5 +119,8 @@ pub fn detect_plot_stall_slop(reply: &DmStructuredReply, room: &RoomState) -> bo
         "陷入了短暂的沉默",
     ];
     let filler_hits = filler_cues.iter().filter(|k| text.contains(**k)).count();
+    if reply.is_dialogue_beat && !reply.turn_outcome.trim().is_empty() && filler_hits < 2 {
+        return false;
+    }
     reply.turn_outcome.trim().is_empty() || filler_hits >= 2
 }

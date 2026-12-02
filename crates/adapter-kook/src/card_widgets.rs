@@ -46,11 +46,11 @@ pub fn notice_action_bar(channel_id: &str, system: CheckSystem) -> Value {
     ])
 }
 
-pub fn story_toolbar(
+pub fn story_toolbars(
     channel_id: &str,
     system: CheckSystem,
     suggested_check: Option<&SuggestedCheck>,
-) -> Value {
+) -> [Value; 2] {
     let dice_btn = if let Some(ck) = suggested_check
         && let Some(stat) = ck.parsed_stat()
     {
@@ -65,12 +65,16 @@ pub fn story_toolbar(
     } else {
         quick_roll_button(channel_id, system)
     };
-    action_group(vec![
+    let check_row = action_group(vec![
         dice_btn,
-        btn("primary", format!("tavern:resolve:{channel_id}"), "⚡ 立刻结算"),
+        btn("primary", format!("tavern:check_menu:{channel_id}"), "🎯 自选五维检定"),
+    ]);
+    let util_row = action_group(vec![
+        btn("success", format!("tavern:resolve:{channel_id}"), "⚡ 立刻结算"),
         btn("info", format!("tavern:me:{channel_id}"), "🪪 我的角色卡"),
         btn("secondary", format!("tavern:status:{channel_id}"), "🎛️ 面板/设置"),
-    ])
+    ]);
+    [check_row, util_row]
 }
 
 /// Renders open-ended directional focus hints (plain text, NO multiple-choice buttons!)
@@ -93,10 +97,10 @@ pub fn push_story_action_footer(
         .and_then(|c| c.parsed_stat().map(|st| (st, c.reason.trim())))
         .map(|(st, r)| {
             if r.is_empty() {
-                format!("🎲 **参考检定**：{}（点下方检定按钮自动带五维加值）", st.display_label())
+                format!("🎲 **参考检定**：{}（也可点「🎯 自选五维检定」改用其他属性）", st.display_label())
             } else {
                 format!(
-                    "🎲 **参考检定**：{} — {}（点下方检定按钮自动带五维加值）",
+                    "🎲 **参考检定**：{} — {}（也可点「🎯 自选五维检定」改用其他属性）",
                     st.display_label(),
                     truncate_chars(r, 28)
                 )
@@ -121,7 +125,7 @@ pub fn push_story_action_footer(
             }
         }));
     }
-    modules.push(story_toolbar(channel_id, system, suggested_check));
+    modules.extend(story_toolbars(channel_id, system, suggested_check));
 }
 
 pub fn ending_toolbar(channel_id: &str, is_managed_table: bool) -> Value {

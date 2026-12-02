@@ -207,6 +207,7 @@ impl LlmProvider for MockLlmProvider {
                 }),
                 add_flags,
                 advance_act,
+                is_dialogue_beat: false,
                 trigger_ending_id,
                 world_bulletin,
                 reincarnation_echo,

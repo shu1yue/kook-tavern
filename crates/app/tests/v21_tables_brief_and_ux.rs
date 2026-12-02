@@ -376,6 +376,6 @@ async fn v21_manual_resolve_pause_five_stat_levelup_and_web_views() {
 
     // 4. First-principles DM prompt guard check
     let prompt = std::fs::read_to_string(repo_root().join("prompts/dm_system.md")).unwrap();
-    assert!(prompt.contains("第一性原则：事实由世界决定，行动由玩家决定"));
+    assert!(prompt.contains("玩家只宣告意图，世界与骰子决定结果"));
     assert!(prompt.contains("开放式方向焦点"));
 }

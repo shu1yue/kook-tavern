@@ -227,7 +227,7 @@ impl LlmProvider for OpenAiLlmProvider {
         Box::pin(async move {
             let extra_lore_ids = if self.decision_gate.is_enabled() {
                 let corpus = build_lore_corpus(room, recent_turns, actions);
-                let candidates = collect_unmatched_lore_candidates(scenario, &corpus);
+                let candidates = collect_unmatched_lore_candidates(scenario, room, &corpus);
                 if candidates.is_empty() {
                     Vec::new()
                 } else {

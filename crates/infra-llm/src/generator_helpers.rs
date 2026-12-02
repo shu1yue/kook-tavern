@@ -195,8 +195,8 @@ pub(crate) fn sanitize_map_and_beats(sc: &mut Scenario) {
         c.auto_tick_every = c.auto_tick_every.min(6);
         if c.on_full.trim().is_empty() {
             c.on_full = match c.kind {
-                ClockKind::Threat => format!("《{}》的核心危机彻底失控并直接逼近眼前，立刻进入终局正面对决！", sc.name),
-                ClockKind::Progress => format!("《{}》的关键真相与破局缺口彻底敞开，立刻推进最终结局收束！", sc.name),
+                ClockKind::Threat => format!("《{}》的幕后势力展开反制，危险主动找上门来制造高压对抗局面（留给小队应对空间，切勿跳过过程直接结团）。", sc.name),
+                ClockKind::Progress => format!("《{}》的关键真相与破局条件已清晰浮现，小队可充分运用线索与道具迎战终局！", sc.name),
             };
         }
         seen_clocks.insert(cid);
@@ -208,11 +208,11 @@ pub(crate) fn sanitize_map_and_beats(sc: &mut Scenario) {
             0,
             ScenarioClock {
                 id: "crisis_countdown".into(),
-                name: "幕后危机倒计时".into(),
+                name: "幕后局势升级".into(),
                 kind: ClockKind::Threat,
-                segments: if long_campaign { 8 } else { 6 },
-                auto_tick_every: if long_campaign { 3 } else { 2 },
-                on_full: format!("《{}》的幕后危机彻底失控，反派与危险正面找上门来，必须当场做出终局抉择！", sc.name),
+                segments: if long_campaign { 12 } else { 10 },
+                auto_tick_every: 0,
+                on_full: format!("《{}》的幕后危机全面升级，反派主力与环境异变正面压来（留足应对与博弈空间，切勿快进结团）。", sc.name),
             },
         );
     }
@@ -221,9 +221,9 @@ pub(crate) fn sanitize_map_and_beats(sc: &mut Scenario) {
             id: "truth_breakthrough".into(),
             name: "核心破局进度".into(),
             kind: ClockKind::Progress,
-            segments: if long_campaign { 6 } else { 4 },
+            segments: 6,
             auto_tick_every: 0,
-            on_full: format!("《{}》的核心真相与破局条件全部就位，幕后黑手无处遁形，立即迎来终局摊牌！", sc.name),
+            on_full: format!("《{}》的核心真相与破局缺口全部敞开，小队可凭线索、道具与盟友正面迎战终局！", sc.name),
         });
     }
     clean_clocks.truncate(4);

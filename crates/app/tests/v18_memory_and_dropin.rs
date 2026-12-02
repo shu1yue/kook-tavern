@@ -188,7 +188,7 @@ fn v182_map_node_entry_deterministically_advances_act_and_awards_levelup() {
         scene_title: "爬梯".into(), turn_outcome: "抵达二层".into(), narrative: "抵达二层。".into(), state_patches: vec![],
         private_whispers: vec![], new_clues: vec![], npc_updates: vec![],
         world_time: Some("23:12".into()), location: Some("旧钟楼一二层".into()), suggested_actions: vec![],
-        suggested_check: None, add_flags: vec![], advance_act: false, trigger_ending_id: None,
+        suggested_check: None, add_flags: vec![], advance_act: false, is_dialogue_beat: false, trigger_ending_id: None,
         world_bulletin: None, reincarnation_echo: None, grant_inspiration: vec![], clock_updates: vec![],
     };
     let mut effects = tavern_domain::AppliedTurnEffects::default();

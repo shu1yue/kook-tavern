@@ -103,6 +103,7 @@ impl LlmProvider for ControlledSlowLlm {
                     suggested_check: None,
                     add_flags: vec![],
                     advance_act: false,
+                    is_dialogue_beat: false,
                     trigger_ending_id: None,
                     world_bulletin: None,
                     reincarnation_echo: None,

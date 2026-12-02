@@ -26,15 +26,23 @@ pub fn parse_dm_reply_checked(raw: &str, room: &RoomState) -> (DmStructuredReply
             repair_candidates.push(&trimmed[idx..]);
         }
     }
+    let mut last_err = serde_json::from_str::<DmStructuredReply>(trimmed)
+        .err()
+        .map(|e| e.to_string())
+        .unwrap_or_default();
     for cand in repair_candidates {
         let repaired = repair_llm_json(cand);
-        if let Ok(parsed) = serde_json::from_str::<DmStructuredReply>(&repaired) {
-            info!("已自动修复 LLM JSON 轻微语法偏差，完整恢复全部剧情与状态字段");
-            return (normalize_reply(parsed, room), true);
+        match serde_json::from_str::<DmStructuredReply>(&repaired) {
+            Ok(parsed) if !parsed.narrative.trim().is_empty() => {
+                info!("已自动修复 LLM JSON 轻微语法偏差，完整恢复全部剧情与状态字段");
+                return (normalize_reply(parsed, room), true);
+            }
+            Ok(_) => {}
+            Err(err) => last_err = err.to_string(),
         }
     }
 
-    warn!("LLM 返回内容无法解析为合法 JSON，触发安全降级保护");
+    warn!(error = %last_err, "LLM 返回内容无法解析为合法 JSON，触发安全降级保护");
     let looks_like_json = trimmed.starts_with('{')
         || trimmed.starts_with("```")
         || (trimmed.contains("\"narrative\"") && trimmed.contains('{'));
@@ -54,34 +62,36 @@ pub fn parse_dm_reply_checked(raw: &str, room: &RoomState) -> (DmStructuredReply
 
     (
         DmStructuredReply {
-            scene_title: fallback_title, turn_outcome: String::new(), narrative: fallback_narrative,
-            private_whispers: Vec::new(), state_patches: Vec::new(), new_clues: Vec::new(),
-            npc_updates: Vec::new(), world_time: Some(room.world_time.clone()),
-            location: Some(room.location.clone()), suggested_actions: Vec::new(),
-            suggested_check: None, add_flags: Vec::new(), advance_act: false,
-            trigger_ending_id: None, world_bulletin: None, reincarnation_echo: None,
-            grant_inspiration: Vec::new(), clock_updates: Vec::new(),
+            scene_title: fallback_title,
+            narrative: fallback_narrative,
+            world_time: Some(room.world_time.clone()),
+            location: Some(room.location.clone()),
+            ..Default::default()
         },
         false,
     )
 }
 
 fn try_strict_parse(trimmed: &str) -> Option<DmStructuredReply> {
-    if let Ok(parsed) = serde_json::from_str::<DmStructuredReply>(trimmed) {
+    if let Ok(parsed) = serde_json::from_str::<DmStructuredReply>(trimmed)
+        && (!parsed.narrative.trim().is_empty() || !parsed.scene_title.trim().is_empty())
+    {
         return Some(parsed);
     }
     for fenced in extract_fenced_blocks(trimmed) {
-        if let Ok(parsed) = serde_json::from_str::<DmStructuredReply>(fenced) {
+        if let Ok(parsed) = serde_json::from_str::<DmStructuredReply>(fenced)
+            && (!parsed.narrative.trim().is_empty() || !parsed.scene_title.trim().is_empty())
+        {
             return Some(parsed);
         }
     }
     for (idx, ch) in trimmed.char_indices() {
-        if ch != '{' {
-            continue;
-        }
+        if ch != '{' { continue; }
         let mut stream =
             serde_json::Deserializer::from_str(&trimmed[idx..]).into_iter::<DmStructuredReply>();
-        if let Some(Ok(parsed)) = stream.next() {
+        if let Some(Ok(parsed)) = stream.next()
+            && !parsed.narrative.trim().is_empty()
+        {
             return Some(parsed);
         }
     }
@@ -328,18 +338,13 @@ mod tests {
         assert!(ok, "expected stray `]]`, raw newline, and trailing comma to repair cleanly");
         assert_eq!(repaired.scene_title, "松脂药与袖袋里的图");
         assert!(repaired.narrative.contains("老雷恩冷冷瞥了你一眼"));
-        assert_eq!(repaired.private_whispers.len(), 1);
+        assert_eq!((repaired.private_whispers.len(), repaired.npc_updates.len(), repaired.suggested_actions.len()), (1, 1, 2));
         assert_eq!(repaired.new_clues, vec!["信使呼吸渐稳"]);
-        assert_eq!(repaired.npc_updates.len(), 1);
-        assert_eq!(repaired.suggested_actions.len(), 2);
 
         // Truly unrepairable JSON MUST hit Stage 3 fallback: extract narrative only, NEVER leak `private_whispers`!
         let mangled = r#"{"scene_title": "暗夜试探", "narrative": "窗外雪花纷飞。", BAD_SYNTAX_HERE, "private_whispers": [{"player_name": "A", "secret": "绝密不能公屏显示"}]}"#;
         let (safe, was_json) = parse_dm_reply_checked(mangled, &dummy_room());
-        assert!(!was_json);
-        assert_eq!(safe.scene_title, "暗夜试探");
-        assert_eq!(safe.narrative, "窗外雪花纷飞。");
-        assert!(!safe.narrative.contains("绝密不能公屏显示"));
-        assert!(!safe.narrative.contains("private_whispers"));
+        assert!(!was_json && safe.scene_title == "暗夜试探" && safe.narrative == "窗外雪花纷飞。");
+        assert!(!safe.narrative.contains("绝密不能公屏显示") && !safe.narrative.contains("private_whispers"));
     }
 }

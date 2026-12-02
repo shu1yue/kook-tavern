@@ -71,16 +71,16 @@ const FORGE_SYSTEM_PROMPT: &str = r#"你是专业的线上多人 TRPG / 群酒�
     {"id": "wb_plot_1", "title": "本局专属关键NPC/Boss真相（生成4~6条）", "keywords": ["人物名", "所在地图节点名", "关键道具"], "always_active": false, "player_visible": false, "priority": 92, "content": "具体直白真相、NPC 动机、正面摊牌触发方式与破解条件"}
   ],
   "clocks": [
-    {"id": "crisis_clock", "name": "核心危机倒计时（4~8字）", "kind": "threat", "segments": 6, "auto_tick_every": 2, "on_full": "大白话写清满格后幕后危机立刻失控爆发、反派正面现身逼迫终局抉择"},
-    {"id": "breakthrough_clock", "name": "真相破局进度（4~8字）", "kind": "progress", "segments": 4, "auto_tick_every": 0, "on_full": "大白话写清满格后核心真相与破局途径彻底敞开，立刻进入终局决断"}
+    {"id": "crisis_clock", "name": "幕后局势升级（4~8字）", "kind": "threat", "segments": 10, "auto_tick_every": 0, "on_full": "大白话写清满格后幕后势力展开实质反制、危险正面袭来制造高压新局（留足应对空间，勿强行跳过过程结团）"},
+    {"id": "breakthrough_clock", "name": "核心破局进度（4~8字）", "kind": "progress", "segments": 6, "auto_tick_every": 0, "on_full": "大白话写清满格后关键真相与破局缺口完全敞开，小队可主动迎战终局"}
   ]
 }
 要求：
 1. preset_roles 严格 4 个，五维单项在 -1..=3 且总和 ≤ 3，每个职业带 2 项熟练技能与 1~2 项充能招牌技（max_uses 仅 1 或 2）；
 2. acts 严格等于用户要求的幕数（3、5 或 6 幕），层层递进，第 2 幕起的 `enter_nodes` 填对应阶段 `map_nodes.id` 以便玩家走到该地点自动转幕；endings 为 3~4 个（含 true 与 bad）；
 3. map_nodes 提供 5~8 个合理坐标（0~100）的地点并用 map_edges 连通，node id 仅含小写英文数字下划线；
-4. 核心 NPC 控制在 3~5 位，每位都有清晰身份与明确动机；终幕 Boss/核心真相世界书的 `keywords` 必须包含终幕所在 `map_nodes.name`，防止玩家进场后 Boss 失踪；
-5. clocks 必须提供 1 个威胁钟（kind: "threat"，3幕用6格/auto_tick_every=2，5~6幕用8格/auto_tick_every=3）与 1 个进度钟（kind: "progress"，4~6格/auto_tick_every=0），保证绝不水剧情；
+4. 核心 NPC 控制在 3~5 位，每位都有清晰身份、防备层次与明确动机；终幕 Boss/核心真相世界书的 `keywords` 必须包含终幕所在 `map_nodes.name`，防止玩家进场后 Boss 失踪；
+5. clocks 必须提供 1 个威胁钟（kind: "threat"，3~4幕用10格、5~6幕用12格，auto_tick_every 均为 0，仅随风险与失败推进）与 1 个进度钟（kind: "progress"，6格/auto_tick_every=0），保证从容长团、不逼速通也不水剧情；
 6. 若用户已提供基础世界书，worldbook 只需补写本局专属的公开背景、关键 NPC 真相与 Boss 机制（不要重复照抄基础世界书）。"#;
 
 pub fn build_forge_messages(req: &ForgeScenarioRequest) -> Vec<ChatMessage> {

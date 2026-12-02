@@ -251,7 +251,7 @@ fn semantic_lore_union_preserves_prefix_cache_and_keyword_floor() {
         roll_notes: vec![], updated_at: now,
     }];
     let corpus = build_lore_corpus(&room, &[], &actions);
-    let unmatched = collect_unmatched_lore_candidates(&sc, &corpus);
+    let unmatched = collect_unmatched_lore_candidates(&sc, &room, &corpus);
     assert!(!unmatched.is_empty(), "ember_tavern should have unmatched hidden worldbook entries");
     let picked_entry = sc.worldbook.iter().find(|e| e.id == unmatched[0].id).unwrap();
 
@@ -297,7 +297,7 @@ fn semantic_reply_audit_suppresses_false_positives_and_redacts_whisper_leak() {
         narrative: "你灵巧地侧身闪避，幸好没受了伤，稳稳落回原位。".into(),
         private_whispers: vec![], state_patches: vec![], new_clues: vec![],
         npc_updates: vec![], world_time: None, location: None, suggested_actions: vec![],
-        suggested_check: None, add_flags: vec![], advance_act: false,
+        suggested_check: None, add_flags: vec![], advance_act: false, is_dialogue_beat: false,
         trigger_ending_id: None, world_bulletin: None, reincarnation_echo: None,
         grant_inspiration: vec![], clock_updates: vec![],
     };
@@ -327,7 +327,7 @@ fn semantic_reply_audit_suppresses_false_positives_and_redacts_whisper_leak() {
         }],
         state_patches: vec![], new_clues: vec![], npc_updates: vec![], world_time: None,
         location: None, suggested_actions: vec![], suggested_check: None, add_flags: vec![],
-        advance_act: false, trigger_ending_id: None, world_bulletin: None, reincarnation_echo: None,
+        advance_act: false, is_dialogue_beat: false, trigger_ending_id: None, world_bulletin: None, reincarnation_echo: None,
         grant_inspiration: vec![], clock_updates: vec![],
     };
     let leak_audit = ReplyAuditVerdict {
@@ -559,7 +559,7 @@ async fn openai_provider_wires_jev_lore_recall_and_whisper_redaction_end_to_end(
         roll_notes: vec![], updated_at: now,
     }];
     let corpus = build_lore_corpus(&room, &[], &actions);
-    let unmatched = collect_unmatched_lore_candidates(&sc, &corpus);
+    let unmatched = collect_unmatched_lore_candidates(&sc, &room, &corpus);
     let picked = sc.worldbook.iter().find(|e| e.id == unmatched[0].id).unwrap();
 
     let gate = Arc::new(MockJevGate::new(
@@ -628,7 +628,7 @@ async fn gate7_red_team_regressions_null_fields_bounds_soft_prefix_and_partial_f
         private_whispers: vec![PrivateWhisper { player_name: "阿明".into(), secret: "密信线索".into() }],
         state_patches: vec![], new_clues: vec![], npc_updates: vec![], world_time: None,
         location: None, suggested_actions: vec![], suggested_check: None, add_flags: vec![],
-        advance_act: false, trigger_ending_id: None, world_bulletin: None, reincarnation_echo: None,
+        advance_act: false, is_dialogue_beat: false, trigger_ending_id: None, world_bulletin: None, reincarnation_echo: None,
         grant_inspiration: vec![], clock_updates: vec![],
     };
     let leak_audit = ReplyAuditVerdict {

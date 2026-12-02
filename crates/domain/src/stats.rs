@@ -248,11 +248,11 @@ pub fn perform_stat_check_with_rng<R: Rng + ?Sized>(
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct SuggestedCheck {
+    #[serde(default, deserialize_with = "crate::serde_helpers::null_as_default")]
     pub stat: String,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "crate::serde_helpers::null_as_default")]
     pub reason: String,
-    #[serde(default)]
-    pub dc: Option<i32>,
+    #[serde(default)] pub dc: Option<i32>,
 }
 
 impl SuggestedCheck {

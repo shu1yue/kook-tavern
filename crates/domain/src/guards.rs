@@ -22,20 +22,14 @@ pub struct ConsistencyNudgePlan {
     pub want_clocks: bool,
 }
 
-fn null_as_empty_vec<'de, D, T>(d: D) -> Result<Vec<T>, D::Error>
-where
-    D: serde::Deserializer<'de>,
-    T: Deserialize<'de>,
-{
-    Ok(Option::<Vec<T>>::deserialize(d)?.unwrap_or_default())
-}
+use crate::serde_helpers::null_as_vec_skip_nulls;
 
 /// Strictly scoped JSON-only repair delta returned by the one-shot consistency nudge.
 /// `deny_unknown_fields` prevents stray non-patch `{...}` objects from silently matching.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct DmPatchDelta {
-    #[serde(default, deserialize_with = "null_as_empty_vec")]
+    #[serde(default, deserialize_with = "null_as_vec_skip_nulls")]
     pub state_patches: Vec<StatePatch>,
     #[serde(default)]
     pub location: Option<String>,
@@ -43,7 +37,7 @@ pub struct DmPatchDelta {
     pub world_bulletin: Option<WorldBulletinDraft>,
     #[serde(default)]
     pub redacted_narrative: Option<String>,
-    #[serde(default, deserialize_with = "null_as_empty_vec")]
+    #[serde(default, deserialize_with = "null_as_vec_skip_nulls")]
     pub clock_updates: Vec<ClockUpdate>,
 }
 
@@ -329,7 +323,7 @@ mod tests {
             state_patches: vec![StatePatch { player_name: "阿明".into(), hp_delta: -3, ..Default::default() }],
             new_clues: vec![], npc_updates: vec![], world_time: None,
             location: Some("酒馆大厅".into()), suggested_actions: vec![],
-            suggested_check: None, add_flags: vec![], advance_act: false,
+            suggested_check: None, add_flags: vec![], advance_act: false, is_dialogue_beat: false,
             trigger_ending_id: None, world_bulletin: None, reincarnation_echo: None,
             grant_inspiration: vec![], clock_updates: vec![],
         };

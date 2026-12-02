@@ -99,13 +99,13 @@ pub fn init_room_clocks(scenario: &Scenario) -> Vec<ClockState> {
     if out.is_empty() {
         out.push(ClockState {
             id: "crisis_countdown".to_string(),
-            name: "幕后危机倒计时".to_string(),
+            name: "幕后局势升级".to_string(),
             kind: ClockKind::Threat,
             filled: 0,
-            segments: 6,
-            auto_tick_every: 2,
+            segments: 10,
+            auto_tick_every: 0,
             on_full: format!(
-                "《{}》的幕后危机彻底失控并直接逼到玩家眼前，局势恶化进入生死摊牌，严禁继续拖延！",
+                "《{}》的幕后势力正式展开反制，危险主动找上门来制造高压对抗局面（留给小队周旋与应对空间，切勿跳过过程直接宣布结局）。",
                 scenario.name
             ),
             triggered: false,
@@ -115,10 +115,10 @@ pub fn init_room_clocks(scenario: &Scenario) -> Vec<ClockState> {
             name: "核心破局进度".to_string(),
             kind: ClockKind::Progress,
             filled: 0,
-            segments: 4,
+            segments: 6,
             auto_tick_every: 0,
             on_full: format!(
-                "《{}》的关键真相与幕后黑手彻底暴露，破局条件全部齐备，立即推进最终决战与结局收束！",
+                "《{}》的关键真相与破局缺口已清晰浮现，小队可充分运用手中线索、道具与盟友主动推进终局对峙！",
                 scenario.name
             ),
             triggered: false,
@@ -152,6 +152,7 @@ pub fn apply_clock_progression(
     scenario: &Scenario,
     updates: &[ClockUpdate],
     resolving_turn: u32,
+    is_dialogue_beat: bool,
     state_changes: &mut Vec<String>,
 ) {
     if room.clocks.is_empty() {
@@ -213,7 +214,8 @@ pub fn apply_clock_progression(
 
     for (idx, clock) in room.clocks.iter_mut().enumerate() {
         let max_seg = clock.segments.clamp(1, 12);
-        if clock.auto_tick_every > 0
+        if !is_dialogue_beat
+            && clock.auto_tick_every > 0
             && resolving_turn > 0
             && resolving_turn.is_multiple_of(u32::from(clock.auto_tick_every))
             && !clock.triggered
@@ -290,9 +292,9 @@ mod tests {
             ],
             new_clues: vec!["线索A".into(), "线索A".into()], npc_updates: vec![],
             world_time: None, location: None, suggested_actions: vec![],
-            suggested_check: None, add_flags: vec![], advance_act: false, trigger_ending_id: None,
-            world_bulletin: None, reincarnation_echo: None, grant_inspiration: vec!["陆沉".into()],
-            clock_updates: vec![],
+            suggested_check: None, add_flags: vec![], advance_act: false, is_dialogue_beat: false,
+            trigger_ending_id: None, world_bulletin: None, reincarnation_echo: None,
+            grant_inspiration: vec!["陆沉".into()], clock_updates: vec![],
         };
         let _ = apply_dm_reply(&mut room, &mut players, &reply);
         assert_eq!((players[0].hp, players[0].san), (20, 10));

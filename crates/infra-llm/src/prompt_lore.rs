@@ -19,14 +19,32 @@ pub fn build_lore_corpus(
     corpus
 }
 
+fn is_ending_lore(e: &WorldbookEntry) -> bool {
+    e.id.ends_with("_endings")
+        || e.id.ends_with("endings")
+        || e.title.contains("终局收束")
+        || e.title.contains("结局收束")
+}
+
 /// Collects non-always-active worldbook entries NOT already hit by deterministic keyword matching
 /// so System One semantic recall can complement keywords without duplicating hits.
-pub fn collect_unmatched_lore_candidates(scenario: &Scenario, corpus: &str) -> Vec<LoreCandidate> {
-    let kw_hits = match_dynamic_worldbook(scenario, corpus, 5);
+pub fn collect_unmatched_lore_candidates(
+    scenario: &Scenario,
+    room: &RoomState,
+    corpus: &str,
+) -> Vec<LoreCandidate> {
+    let total_acts = scenario.acts.len() as u32;
+    let is_final_act = total_acts == 0 || room.current_act >= total_acts;
+    let kw_cap = if total_acts >= 2 && room.current_act <= 1 { 3 } else { 5 };
+    let kw_hits = match_dynamic_worldbook(scenario, corpus, kw_cap);
     let mut unmatched: Vec<_> = scenario
         .worldbook
         .iter()
-        .filter(|e| !e.always_active && !kw_hits.iter().any(|h| h.id == e.id))
+        .filter(|e| {
+            !e.always_active
+                && (is_final_act || !is_ending_lore(e))
+                && !kw_hits.iter().any(|h| h.id == e.id)
+        })
         .collect();
     unmatched.sort_by_key(|a| std::cmp::Reverse(a.priority));
     unmatched
@@ -42,13 +60,22 @@ pub fn collect_unmatched_lore_candidates(scenario: &Scenario, corpus: &str) -> V
 
 /// Unions deterministic keyword worldbook hits (100% recall floor) with extra semantic IDs
 /// selected by System One, deduplicated and capped at `max_total`.
+/// During early acts, suppresses ending-summary entries so Turn 1~2 aren't flooded with finale spoilers.
 pub fn merge_dynamic_worldbook<'a>(
     scenario: &'a Scenario,
+    room: &RoomState,
     corpus: &str,
     extra_ids: &[String],
     max_total: usize,
 ) -> Vec<&'a WorldbookEntry> {
-    let mut out = match_dynamic_worldbook(scenario, corpus, 5);
+    let total_acts = scenario.acts.len() as u32;
+    let is_final_act = total_acts == 0 || room.current_act >= total_acts;
+    let kw_cap = max_total.saturating_sub(1).clamp(1, 5);
+    let mut out: Vec<&'a WorldbookEntry> = match_dynamic_worldbook(scenario, corpus, 8)
+        .into_iter()
+        .filter(|e| is_final_act || !is_ending_lore(e))
+        .take(kw_cap)
+        .collect();
     for id in extra_ids {
         if out.len() >= max_total {
             break;
@@ -59,7 +86,7 @@ pub fn merge_dynamic_worldbook<'a>(
         if let Some(entry) = scenario
             .worldbook
             .iter()
-            .find(|e| !e.always_active && e.id == *id)
+            .find(|e| !e.always_active && e.id == *id && (is_final_act || !is_ending_lore(e)))
         {
             out.push(entry);
         }

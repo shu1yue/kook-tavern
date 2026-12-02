@@ -69,9 +69,9 @@ fn final_act_auto_injects_climax_boss_and_convergence_directives_and_silences_bu
     );
     let sys = &msgs[0].content;
     let user_prompt = &msgs.last().unwrap().content;
-    assert!(sys.contains("说现代大白话"), "system prompt must enforce plain Chinese");
+    assert!(sys.contains("说鲜活现代大白话"), "system prompt must enforce plain Chinese");
     assert!(user_prompt.contains("单人独行规则"), "solo player rule must be injected");
-    assert!(user_prompt.contains("终幕强收束指令"), "late final act must inject hard convergence");
+    assert!(user_prompt.contains("终幕深度对峙提示"), "final act must guide deep showdown without rushing");
     assert!(
         user_prompt.contains("白鸦") && user_prompt.contains("卡修斯"),
         "final act must auto-inject climax boss lore even if action didn't mention 白鸦"

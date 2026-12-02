@@ -68,13 +68,13 @@ pub struct ScenarioRules {
 }
 
 fn default_pace() -> String {
-    "brisk".to_string()
+    "steady".to_string()
 }
 fn default_balanced() -> String {
     "balanced".to_string()
 }
 fn default_bulletin_interval() -> u32 {
-    6
+    8
 }
 
 impl Default for ScenarioRules {
@@ -99,7 +99,7 @@ impl ScenarioRules {
             || !self.dm_weight_note.trim().is_empty()
             || !self.factions.is_empty()
             || !self.must_hit_beats.is_empty()
-            || self.tension_pace != "brisk"
+            || self.tension_pace != "steady"
             || self.lethality != "balanced"
             || self.clue_generosity != "balanced"
     }
@@ -115,9 +115,9 @@ impl ScenarioRules {
 
     pub fn format_prompt_summary(&self) -> String {
         let pace = match self.tension_pace.trim().to_ascii_lowercase().as_str() {
-            "steady" => "舒缓铺垫（留足调查与对话呼吸感）",
-            "intense" => "高压紧迫（每轮施压并加快倒计时）",
-            _ => "紧凑明快（调查与冲突交替推进）",
+            "steady" => "从容厚重（留足对话、支线调查、道具联动与多方博弈空间，绝不催促速通）",
+            "intense" => "紧张推进（保持危机感但仍尊重障碍过程，绝不强行跳过探索）",
+            _ => "扎实推进（调查、角色扮演与冲突交替展开）",
         };
         let lethal = match self.lethality.trim().to_ascii_lowercase().as_str() {
             "forgiving" => "宽容（侧重线索与戏剧冲突，少致命重创）",

@@ -99,6 +99,7 @@ pub async fn dispatch_button(
             }
             party::cmd_roll(engine, &mk_msg(format!("/roll {expr}")), expr)
         }
+        "check_menu" => button_roles::cmd_check_menu(engine, &mk_msg("/check".into())),
         "check" => {
             let stat_raw = parts.get(3).copied().unwrap_or("");
             let Some(stat) = StatKind::parse(stat_raw) else {

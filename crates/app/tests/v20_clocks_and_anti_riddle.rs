@@ -73,15 +73,16 @@ async fn v20_clocks_auto_tick_clamp_full_trigger_and_undo_rollback() {
     assert_eq!(room0.clocks.len(), 2);
     assert_eq!(room0.clocks[0].id, "star_overload");
     assert_eq!(room0.clocks[0].kind, ClockKind::Threat);
-    assert_eq!(room0.clocks[0].auto_tick_every, 2);
+    assert_eq!(room0.clocks[0].segments, 10);
+    assert_eq!(room0.clocks[0].auto_tick_every, 0);
     assert_eq!(room0.clocks[1].id, "shutdown_progress");
     assert_eq!(room0.clocks[1].kind, ClockKind::Progress);
 
     let hud = engine.get_live_story_hud("ch_clk").unwrap().unwrap();
     assert_eq!(hud.clock_lines.len(), 2);
     let live_card = render_story_turn_card(&start_resp, Some(&hud), false);
-    assert!(live_card.contains("午夜星仪过载"));
-    assert!(live_card.contains("安全停机突破"));
+    assert!(live_card.contains("星仪过载与教会合围"));
+    assert!(live_card.contains("安全停机破局进度"));
 
     let story_resp = engine
         .handle_message(mk_msg("ch_clk", "u1", "阿明", "/story"))
@@ -90,9 +91,9 @@ async fn v20_clocks_auto_tick_clamp_full_trigger_and_undo_rollback() {
     let EngineResponse::PrivateNotice { body: story_body, .. } = story_resp else {
         panic!("expected /story PrivateNotice in guild channel");
     };
-    assert!(story_body.contains("局势进度钟") && story_body.contains("午夜星仪过载"));
+    assert!(story_body.contains("局势进度钟") && story_body.contains("星仪过载与教会合围"));
 
-    // 2. Run 2 mock turns: Turn 1 (clue -> progress +1), Turn 2 (even turn -> auto-tick threat +1!), then /undo rolls clocks back!
+    // 2. Run 2 mock turns: Turn 1 (clue -> progress +1), Turn 2 (calm observation -> no passive threat tick!), then /undo rolls clocks back!
     let _ = engine
         .handle_message(mk_msg("ch_clk", "u1", "阿明", "/join 阿明 | 侦探"))
         .await
@@ -104,17 +105,17 @@ async fn v20_clocks_auto_tick_clamp_full_trigger_and_undo_rollback() {
     let room1 = store.get_room("ch_clk").unwrap().unwrap();
     assert_eq!(room1.turn_number, 1);
     assert_eq!(room1.clocks[1].filled, 1, "mock clue discovery ticks progress clock +1");
-    assert_eq!(room1.clocks[0].filled, 0, "odd turn should not auto-tick even threat clock");
+    assert_eq!(room1.clocks[0].filled, 0, "calm turn should not auto-tick threat clock");
 
     let _ = engine
-        .handle_message(mk_msg("ch_clk", "u1", "阿明", "我观察窗外浓雾动静"))
+        .handle_message(mk_msg("ch_clk", "u1", "阿明", "我强行撞门直接冲进危险陷阱"))
         .await
         .unwrap();
     let room2 = store.get_room("ch_clk").unwrap().unwrap();
     assert_eq!(room2.turn_number, 2);
     assert_eq!(
         room2.clocks[0].filled, 1,
-        "Turn 2 MUST deterministically auto-tick threat clock +1 even if LLM omitted clock_updates"
+        "risky reckless turn causing damage ticks threat clock +1"
     );
 
     let _ = engine
@@ -126,9 +127,10 @@ async fn v20_clocks_auto_tick_clamp_full_trigger_and_undo_rollback() {
     assert_eq!(restored.clocks[0].filled, 0, "/undo MUST roll threat clock back to Turn 1");
     assert_eq!(restored.clocks[1].filled, 1, "/undo MUST preserve Turn 1 progress clock");
 
-    // 3. Direct unit check of delta clamping (+9 -> +2), no double-tick on same turn, full eruption & prompt injection
+    // 3. Direct unit check of delta clamping (+9 -> +2), no double-tick on same turn, full escalation & prompt injection
     let sc = catalog.get("ember_tavern").unwrap();
     let mut r = restored;
+    r.clocks[0].auto_tick_every = 2; // Also verify explicit auto_tick_every doesn't double-tick with LLM delta!
     let mut players = store.list_players("ch_clk").unwrap();
     let big_reply = DmStructuredReply {
         scene_title: "惊动教会".into(),
@@ -144,6 +146,7 @@ async fn v20_clocks_auto_tick_clamp_full_trigger_and_undo_rollback() {
         suggested_check: None,
         add_flags: vec![],
         advance_act: false,
+        is_dialogue_beat: false,
         trigger_ending_id: None,
         world_bulletin: None,
         reincarnation_echo: None,
@@ -161,29 +164,29 @@ async fn v20_clocks_auto_tick_clamp_full_trigger_and_undo_rollback() {
         "delta +9 must clamp to +2 and NOT double-tick with auto_tick_every on Turn 4"
     );
 
-    // Push threat clock to 5/6 (near-full warning) then 6/6 (mandatory full eruption directive)
-    r.clocks[0].filled = 5;
+    // Push threat clock to 9/10 (near-full warning) then 10/10 (full escalation directive)
+    r.clocks[0].filled = 9;
     let near_msgs = build_dm_messages(&cfg.prompts_dir, &sc, &r, &players, &[], &[], &[]);
     assert!(near_msgs[0].content.contains("\"turn_outcome\""));
-    assert!(near_msgs[0].content.contains("严禁 AI 顺从症"));
-    assert!(near_msgs.last().unwrap().content.contains("局势时钟临近满格预警"));
+    assert!(near_msgs[0].content.contains("玩家只宣告意图，世界与骰子决定结果"));
+    assert!(near_msgs.last().unwrap().content.contains("局势时钟临近升级预警"));
 
     let fill_reply = DmStructuredReply {
         clock_updates: vec![ClockUpdate {
-            id: "午夜星仪过载".into(), // match by Chinese name too!
+            id: "星仪过载与教会合围".into(), // match by Chinese name too!
             delta: 1,
-            reason: "午夜将至".into(),
+            reason: "教会合围".into(),
         }],
         ..big_reply
     };
     let mut fx2 = AppliedTurnEffects::default();
     let _ = apply_story_progression(&mut r, &mut players, &sc, &fill_reply, 5, &mut fx2);
-    assert_eq!(r.clocks[0].filled, 6);
+    assert_eq!(r.clocks[0].filled, 10);
     assert!(r.clocks[0].triggered);
     assert!(fx2.state_changes.iter().any(|s| s.contains("威胁钟已满")));
 
     let full_msgs = build_dm_messages(&cfg.prompts_dir, &sc, &r, &players, &[], &[], &[]);
-    assert!(full_msgs.last().unwrap().content.contains("时钟满格·强制爆发指令"));
+    assert!(full_msgs.last().unwrap().content.contains("局势时钟已满·危机升级指令"));
 }
 
 #[test]
@@ -256,6 +259,7 @@ fn v20_d100_act_milestone_awards_investigator_breather_not_levelup() {
         suggested_check: None,
         add_flags: vec![],
         advance_act: true,
+        is_dialogue_beat: false,
         trigger_ending_id: None,
         world_bulletin: None,
         reincarnation_echo: None,
@@ -378,7 +382,7 @@ async fn v20_anti_riddle_and_anti_stall_gate_rewrites_cleanly() {
         narrative: "空气仿佛凝固了一般，沉默蔓延在整个余烬酒馆大厅里。摇曳的烛火把每个人的影子拉得很长，却无人开口打破这份压抑的寂静。窗外的海雾一阵阵拍打玻璃，炉火偶尔发出细微的噼啪声，桌上的木纹在阴影里显得模糊不清。周围几位旅人彼此对视了一眼，又各自低下头端起杯子，一切都显得扑朔迷离，似乎隐藏着什么不为人知的秘密，但此刻谁也没有率先迈出一步，大家只是静静等待着夜色继续加深，时间一分一秒地悄然流逝。壁炉边腾起一缕灰烟，很快又被门缝钻进来的冷风吹散了。".into(),
         private_whispers: vec![], state_patches: vec![], new_clues: vec![], npc_updates: vec![],
         world_time: None, location: Some(room.location.clone()), suggested_actions: vec![],
-        suggested_check: None, add_flags: vec![], advance_act: false, trigger_ending_id: None,
+        suggested_check: None, add_flags: vec![], advance_act: false, is_dialogue_beat: false, trigger_ending_id: None,
         world_bulletin: None, reincarnation_echo: None, grant_inspiration: vec![], clock_updates: vec![],
     };
     assert!(detect_plot_stall_slop(&bloated_stall, &room));
@@ -390,7 +394,7 @@ async fn v20_anti_riddle_and_anti_stall_gate_rewrites_cleanly() {
         narrative: "老雷恩盯着你看了很久，慢慢把抹布搭回肩上，什么也没明说，只是摇了摇头转过身去。".into(),
         private_whispers: vec![], state_patches: vec![], new_clues: vec![], npc_updates: vec![],
         world_time: None, location: Some(room.location.clone()), suggested_actions: vec![],
-        suggested_check: None, add_flags: vec![], advance_act: false, trigger_ending_id: None,
+        suggested_check: None, add_flags: vec![], advance_act: false, is_dialogue_beat: false, trigger_ending_id: None,
         world_bulletin: None, reincarnation_echo: None, grant_inspiration: vec![], clock_updates: vec![],
     };
     let jev_verdict = ReplyAuditVerdict {
@@ -544,7 +548,8 @@ async fn v20_builtin_workshop_clocks_and_hud_spoiler_safety() {
     let forged = finalize_forged_scenario(raw_sc, &req, None).unwrap();
     assert_eq!(forged.clocks.len(), 2);
     assert_eq!(forged.clocks[0].kind, ClockKind::Threat);
-    assert_eq!(forged.clocks[0].segments, 8, "5-act forged campaign should get 8-segment threat clock");
+    assert_eq!(forged.clocks[0].segments, 12, "5-act forged campaign should get 12-segment threat clock");
+    assert_eq!(forged.clocks[0].auto_tick_every, 0, "forged threat clock should NOT passively auto-tick on chatter");
     assert_eq!(forged.clocks[1].kind, ClockKind::Progress);
     assert_eq!(forged.clocks[1].segments, 6, "5-act forged campaign should get 6-segment progress clock");
 
@@ -577,10 +582,10 @@ async fn v20_builtin_workshop_clocks_and_hud_spoiler_safety() {
         .unwrap();
     assert_eq!(hud_view.clocks.len(), 2);
     let hud_json = serde_json::to_string(&hud_view).unwrap();
-    assert!(hud_json.contains("午夜星仪过载"));
-    assert!(hud_json.contains("安全停机突破"));
+    assert!(hud_json.contains("星仪过载与教会合围"));
+    assert!(hud_json.contains("安全停机破局进度"));
     assert!(
-        !hud_json.contains("白鸦拍窗急吼求救"),
+        !hud_json.contains("强行封锁旧钟楼退路"),
         "HUD JSON MUST NOT leak DM-only `on_full` spoiler text before eruption!"
     );
 }

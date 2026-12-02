@@ -12,6 +12,7 @@ pub mod models;
 pub mod patch;
 pub mod protocol;
 pub mod riddle_guard;
+pub mod serde_helpers;
 pub mod stats;
 pub mod validate;
 pub mod workshop;

@@ -114,8 +114,9 @@ pub fn build_dm_messages_full(
 
     let batched_input = format_batched_actions(actions);
     let lore_corpus = build_lore_corpus(room, recent_turns, actions);
-    let mut dynamic_lore = merge_dynamic_worldbook(scenario, &lore_corpus, extra_lore_ids, 7);
-    inject_climax_worldbook(scenario, room, &mut dynamic_lore, 9);
+    let lore_cap = if scenario.acts.len() >= 2 && room.current_act <= 1 { 4 } else { 6 };
+    let mut dynamic_lore = merge_dynamic_worldbook(scenario, room, &lore_corpus, extra_lore_ids, lore_cap);
+    inject_climax_worldbook(scenario, room, &mut dynamic_lore, 8);
     info!(
         channel_id = %room.channel_id,
         matched_dynamic_lore = dynamic_lore.len(),

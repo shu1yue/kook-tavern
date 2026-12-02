@@ -67,7 +67,7 @@ pub fn format_dynamic_director_sections(
         .collect();
     if !full_clocks.is_empty() {
         sections.push(format!(
-            "【⏰ 时钟满格·强制爆发指令】以下局势钟已填满，**本轮必须在 `narrative` 中立刻兑现其满格后果（直接触发危机爆发、核心人物现身摊牌或终局抉择）**，严禁继续兜圈子或水剧情！\n{}",
+            "【⏰ 局势时钟已满·危机升级指令】以下局势钟已填满，**请在本轮自然落地该时钟的升级事件（触发反派反制、环境恶化、突发对抗或核心局面变动）**，请留足玩家应对、周旋与使用道具的空间，严禁借钟满强行快进时间或跳过过程直接宣布结局！\n{}",
             full_clocks.join("\n")
         ));
     } else {
@@ -77,7 +77,7 @@ pub fn format_dynamic_director_sections(
             .filter(|c| c.segments >= 2 && c.filled + 1 == c.segments)
             .map(|c| {
                 format!(
-                    "- 【{}】（{} {}/{}，仅差 1 格即爆发）：{}",
+                    "- 【{}】（{} {}/{}，仅差 1 格即升级）：{}",
                     c.name,
                     c.kind.label(),
                     c.filled,
@@ -88,7 +88,7 @@ pub fn format_dynamic_director_sections(
             .collect();
         if !near_clocks.is_empty() {
             sections.push(format!(
-                "【⚠️ 局势时钟临近满格预警】以下时钟只差最后 1 格，请在本轮用直白具体的迹象传达紧迫感，并把关键选择摆到台面上：\n{}",
+                "【⚠️ 局势时钟临近升级预警】以下时钟只差最后 1 格，请用具体环境细节和人物动向传达迫近的变局，让玩家有准备与反制的机会：\n{}",
                 near_clocks.join("\n")
             ));
         }
@@ -98,19 +98,8 @@ pub fn format_dynamic_director_sections(
     if total_acts > 0 {
         let cur_act = room.current_act.clamp(1, total_acts);
         if cur_act >= total_acts {
-            let hard_cap = total_acts.saturating_mul(5).saturating_add(3);
-            if next_turn >= hard_cap || room.world_flags.len() >= (total_acts as usize) * 4 {
-                sections.push(format!(
-                    "【终幕强收束指令（第 {next_turn} 回合）】已进入最终幕（第 {cur_act}/{total_acts} 幕）且本局篇幅已足够长！**严禁再引入任何新敌人、新路人 NPC、新暗道或新机关谜题**；请立刻让终幕核心人物正面现身、用大白话把前因后果彻底摊牌，一旦玩家做出决定性选择（停机/交易/破坏/揭穿/撤离等），务必在 1~2 轮内填写 `trigger_ending_id` 正式结团！"
-                ));
-            } else {
-                sections.push(format!(
-                    "【终幕导演提示】当前已进入最终幕（第 {cur_act}/{total_acts} 幕），请尽快让终幕核心人物正面现身与玩家摊牌，把主线真相和选项说清楚，严禁再套娃编造剧本外的新支线或新路人。"
-                ));
-            }
-        } else if next_turn >= cur_act.saturating_mul(7).saturating_add(2) {
             sections.push(format!(
-                "【防卡关节奏提醒】当前已在第 {cur_act}/{total_acts} 幕停留较多回合，请在本轮直接给出清晰直白的突破口推进主线；一旦小队达成当前幕目标或进入下一阶段地点，请立刻将 `advance_act` 设为 `true`。"
+                "【终幕深度对峙提示（第 {cur_act}/{total_acts} 幕）】当前已进入最终幕，请充分展开终局环境、核心机关、背包道具联动与多方博弈，让玩家亲手运用此前搜集的线索、装备与盟友破局，**切勿跳过障碍或强行快进世界时间草率收尾**；仅当玩家真正完成不可逆的终局抉择（停机/交易/破坏/揭穿/撤离等）或满足结局条件后，再痛快填写 `trigger_ending_id` 正式结团（决断落地后勿原地滞留）。"
             ));
         }
     }

@@ -148,6 +148,7 @@ pub fn apply_dm_reply(
     for raw_clue in reply.new_clues.iter().take(3) {
         let clue: String = raw_clue.trim().chars().take(72).collect();
         if clue.is_empty()
+            || crate::serde_helpers::clue_leaks_whisper(&clue, &reply.private_whispers)
             || room.clues.iter().any(|c| c == &clue || c.contains(&clue) || clue.contains(c.as_str()))
         {
             continue;
@@ -276,6 +277,7 @@ pub fn apply_story_progression(
         scenario,
         &reply.clock_updates,
         resolving_turn,
+        reply.is_dialogue_beat,
         &mut effects.state_changes,
     );
 
