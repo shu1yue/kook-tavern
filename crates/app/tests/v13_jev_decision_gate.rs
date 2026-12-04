@@ -424,7 +424,7 @@ async fn system_one_jev_gate_wire_format_fallback_and_hard_timeout() {
     let cfg = JevConfig {
         api_key: Some("test-bailian-key".into()),
         endpoint: format!("http://{bailian_addr}/compatible-mode/v1/systemone"),
-        model: "decision-model-preview".into(),
+        model: "decision-model".into(),
         timeout_ms: 1500,
         ooc_threshold: 0.85,
         lore_threshold: 0.72,
@@ -459,7 +459,7 @@ async fn system_one_jev_gate_wire_format_fallback_and_hard_timeout() {
     assert!(reqs[0].to_ascii_lowercase().contains("authorization: bearer test-bailian-key"));
     let body_part = reqs[0].split("\r\n\r\n").nth(1).unwrap();
     let json: Value = serde_json::from_str(body_part).unwrap();
-    assert_eq!(json["model"], "decision-model-preview");
+    assert_eq!(json["model"], "decision-model");
     assert!(json["state"].as_str().unwrap().contains("哈哈外卖到了"));
     assert!(json["questions"]["is_in_game_action"]["criteria"]["yes"].is_string());
 

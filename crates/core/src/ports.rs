@@ -268,7 +268,7 @@ impl BackgroundTaskRunner for NoopBackgroundRunner {
     fn spawn(&self, _fut: BoxFuture<'static, ()>) {}
 }
 
-/// Optional ultra-fast System One decision layer (e.g. Aliyun Bailian `decision-model-preview`
+/// Optional ultra-fast System One decision layer (e.g. Aliyun Bailian `decision-model`
 /// or Google `gemini-decision-1`) with guaranteed zero-impact silent fallback.
 pub trait DecisionGate: Send + Sync {
     fn is_enabled(&self) -> bool {

@@ -83,7 +83,7 @@ pub(crate) fn build_ooc_state_and_questions(
         clip_chars(message, 400),
         scene_note,
     );
-    // Empirically calibrated positive-polarity framing on Bailian `decision-model-preview`:
+    // Empirically calibrated positive-polarity framing on Bailian `decision-model`:
     // yields crisp ~0.90+ OOC (`1 - P(yes)`) vs ~0.00-0.04 IC separation.
     let questions = json!({
         "is_in_game_action": {

@@ -20,8 +20,9 @@ impl Default for JevConfig {
     fn default() -> Self {
         Self {
             api_key: None,
-            endpoint: "https://dashscope.aliyuncs.com/compatible-mode/v1/systemone".to_string(),
-            model: "decision-model-preview".to_string(),
+            endpoint: "https://trial.cn-beijing.maas.aliyuncs.com/compatible-mode/v1/systemone"
+                .to_string(),
+            model: "decision-model".to_string(),
             google_endpoint: None,
             google_api_key: None,
             google_proxy_secret: None,

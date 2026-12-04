@@ -2,6 +2,12 @@
 
 > 每次版本上线前，用大白话记录“这次改了什么”以及“万一线上出状况怎么 10 秒回滚”。
 
+## [2.2.1] - 阿里云百炼 SystemOne 正式模型迁移（`decision-model-preview` -> `decision-model`）
+### 本次改动
+- **百炼 SystemOne 决策模型平滑迁移**（`jev_config.rs`、`ports.rs`、`jev_questions.rs`、`.env.example`、`v13_jev_decision_gate.rs`）：
+  - 响应阿里云百炼官方下线通知（`decision-model-preview` 于 `2026-12-14` 停止服务），将默认 `JEV_MODEL` 迁移为正式版 `decision-model`，并将默认 `JEV_ENDPOINT` 校准为已实测可用的 `https://trial.cn-beijing.maas.aliyuncs.com/compatible-mode/v1/systemone`；
+  - 已线上实测 `decision-model` 与原有三项决策请求体/概率响应结构完全兼容，OOC 拦截、世界书语义补漏与 DM 结算质检无缝衔接。
+
 ## [2.2.0] - 自由五维检定 + 真·正剧长团深度（告别速通逼单与宠娃白嫖 + 道具/门禁/配角全面盘活 + 吞结局/泄密修复）
 ### 本次改动
 - **1️⃣ 🎯 自由五维检定器（不再被锁死在 DM 单一推荐属性！）**（`button_roles.rs`、`buttons.rs`、`check.rs`、`card_widgets.rs`）：
